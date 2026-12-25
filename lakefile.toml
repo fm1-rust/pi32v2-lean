@@ -1,0 +1,12 @@
+name = "pi32v2-lean"
+defaultTargets = ["Pi32v2", "Tests"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "Pi32v2"
+
+[[lean_lib]]
+name = "Tests"

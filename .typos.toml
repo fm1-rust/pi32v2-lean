@@ -1,0 +1,3 @@
+[default.extend-words]
+# Preserve the M-VAVE brand name.
+VAVE = "VAVE"

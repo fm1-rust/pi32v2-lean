@@ -1,0 +1,39 @@
+name: Lean
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      LEAN_NUM_THREADS: '1'
+      LEAN_ABORT_ON_PANIC: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: 'true'
+          leanchecker: 'true'
+          leanchecker-args: Pi32v2 Tests
+          use-github-cache: 'false'
+      - name: Check proof dependencies and axioms with Nanoda
+        run: |
+          lake env leanexport Pi32v2.Half -- \
+            Pi32v2.decode_encode Pi32v2.encode_decode Pi32v2.signed_result \
+            Pi32v2.preserves Pi32v2.half_step Pi32v2.half_q23 > .lake/proofs.ndjson
+          lake env nanoda_bin nanoda.json < .lake/proofs.ndjson
+      - name: Exercise the optional LLVM comparison inputs
+        run: |
+          lake env lean -DwarningAsError=true --run Examples/Emit.lean asm > .lake/asr.s
+          lake env lean -DwarningAsError=true --run Examples/Emit.lean bytes > .lake/lean.bin
+          test "$(wc -l < .lake/asr.s)" -eq 2048
+          test "$(wc -c < .lake/lean.bin)" -eq 4096
